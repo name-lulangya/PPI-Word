@@ -32,12 +32,29 @@ at [Zenodo](https://doi.org/10.5281/zenodo.24529748).
 | `rule_library.tar.gz` | Fragment rules and scoring metadata | `data/rule_library/` |
 | `model_weights.tar.gz` | Gold, cross-species and STRING scoring models | `model_weights/` |
 
-Verify downloads with `sha256sum -c SHA256SUMS`. Extract the first six archives
-into `data/` and the model archive into the repository directory. Each package
-README describes its files, fields and sources.
+Verify all seven archives with `sha256sum -c SHA256SUMS`. For individual downloads,
+compare each archive's SHA-256 checksum with its entry in `SHA256SUMS`.
+Extract the first six archives into `data/` and the model archive into the
+repository directory. Each package README describes its files, fields and sources.
 
 Download the official [esm2_t33_650M_UR50D.pt weights](https://dl.fbaipublicfiles.com/fair-esm/models/esm2_t33_650M_UR50D.pt)
 and place the file in `weights/`.
+
+When reading FASTA sequences, PPI-Word converts `J` to `X` as in model training
+and rule extraction. This preserves residue positions and leaves identifiers unchanged.
+
+### Evaluation groups
+
+| Group in the paper | `group` in the STRING and structure datasets |
+|---|---|
+| C1 | `TwoInTrainset` |
+| C2 | `OneOutOfTrainset` |
+| C3 | `TwoOutOfTrainset` |
+
+C1, C2 and C3 correspond to two, one and zero proteins per pair meeting the
+respective criterion. For STRING validation and test pairs, a protein's sequence
+cluster must be represented in the training set. For structures, a chain must have
+a homologue in the STRING training set as defined in the paper.
 
 ## Quick start
 
@@ -82,6 +99,10 @@ For the full biological datasets, use the same embedding settings and these inpu
 | Structures | `data/structures/sequences.fasta`, `data/structures/complexes.csv` | `embed --max-sequence-length 3905`; `local`/`rules --pair-id-column complex_id` |
 | Mutations | `data/mutations/sequences.fasta`, `data/mutations/pairs.csv` | `embed --max-sequence-length 3526` |
 
+In `residue_mapping.parquet`, `sequence_index` and `structure_index` start at zero.
+`pdb_residue_id` refers to the supplied chain coordinate file. Its numbering can
+differ from that of the original PDB entry or the full-length protein.
+
 ### Predict with rules
 
 ```bash
@@ -110,6 +131,7 @@ Task configurations are in `configs/`. Use the task-specific embedding settings:
 
 ```bash
 ppi-word embed --fasta data/gold/sequences.fasta \
+  --pairs data/gold/train.csv data/gold/valid.csv data/gold/test.csv \
   --esm-checkpoint weights/esm2_t33_650M_UR50D.pt --device cuda:0 \
   --mode no_overlap --precision fp32 --residue-storage-dtype float16 \
   --storage-dtype float16 --output outputs/gold_embeddings

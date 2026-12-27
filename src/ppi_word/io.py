@@ -1,10 +1,11 @@
 """Explicit FASTA, pair-table and JSON contracts for public inference.
 
-No sequence replacement, truncation, deduplication or hidden path discovery.
-Input identifiers are preserved; file names for arrays are generated separately.
+FASTA identifiers and residue positions are preserved. The only residue
+substitution is J to X, as in the training and rule extraction inputs.
 """
 import hashlib
 import json
+import warnings
 from pathlib import Path
 
 import pandas as pd
@@ -27,11 +28,17 @@ def sequence_hash(sequence):
 def read_fasta(path):
     records = {}
     name, parts = None, []
+    changed = replacements = 0
 
     def finish():
+        nonlocal changed, replacements
         if name is None:
             return
         sequence = "".join(parts)
+        if "J" in sequence:
+            changed += 1
+            replacements += sequence.count("J")
+            sequence = sequence.replace("J", "X")
         if name in records or not sequence or set(sequence) - ALPHABET:
             raise ValueError(f"Duplicate ID, empty sequence or unsupported residues: {name}")
         records[name] = sequence
@@ -54,6 +61,11 @@ def read_fasta(path):
     finish()
     if not records:
         raise ValueError("Empty FASTA")
+    if changed:
+        warnings.warn(
+            f"{path}: converted J to X (residues: {replacements}, sequences: {changed}).",
+            stacklevel=2,
+        )
     return records
 
 
