@@ -40,9 +40,6 @@ repository directory. Each package README describes its files, fields and source
 Download the official [esm2_t33_650M_UR50D.pt weights](https://dl.fbaipublicfiles.com/fair-esm/models/esm2_t33_650M_UR50D.pt)
 and place the file in `weights/`.
 
-When reading FASTA sequences, PPI-Word converts `J` to `X` as in model training
-and rule extraction. This preserves residue positions and leaves identifiers unchanged.
-
 ### Evaluation groups
 
 | Group in the paper | `group` in the STRING and structure datasets |
